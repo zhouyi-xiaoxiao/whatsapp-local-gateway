@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WhatsApp Local Gateway</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+    body { margin: 0; background: #0b141a; color: #e9edef; }
+    main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 30px; }
+    .sub { color: #aebac1; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: #202c33; border: 1px solid #2a3942; border-radius: 14px; padding: 20px; }
+    .wide { grid-column: 1 / -1; }
+    .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #f0b429; }
+    .connected .dot { background: #25d366; }
+    .error .dot { background: #f15c6d; }
+    #qr { display: none; width: min(360px, 100%); margin: 18px auto 8px; border-radius: 8px; background: white; }
+    ol { line-height: 1.8; padding-left: 22px; }
+    code { background: #111b21; color: #d9fdd3; padding: 2px 6px; border-radius: 5px; word-break: break-all; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 14px 0 0; }
+    dt { color: #8696a0; } dd { margin: 0; }
+    a { color: #53bdeb; }
+    .notice { border-left: 4px solid #00a884; padding-left: 12px; color: #d1d7db; }
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="pageHeading">WhatsApp Local Gateway</h1>
+  <div class="sub" id="pageSub">Independent linked device · local two-way messaging, history archive, and API service</div>
+  <div class="grid">
+    <section class="card">
+      <div id="statusBadge" class="status"><span class="dot"></span><span id="statusText">Checking service…</span></div>
+      <dl>
+        <dt id="connectionLabel">Connection</dt><dd id="connection">—</dd>
+        <dt id="accountLabel">Account</dt><dd id="self">Not linked yet</dd>
+        <dt id="messagesLabel">Messages</dt><dd id="messages">0</dd>
+        <dt id="chatsLabel">Chats</dt><dd id="chats">0</dd>
+        <dt id="historyLabel">History sync</dt><dd id="history">Waiting for scan</dd>
+      </dl>
+    </section>
+    <section class="card">
+      <strong id="securityHeading">Local security boundary</strong>
+      <p class="notice" id="securityNotice"><span id="securityPrefix">The service listens only on </span><code id="listenAddress">127.0.0.1:3210</code><span id="securitySuffix">; it has no LAN or public entry point. This page and the health, status, QR and OpenAPI routes need no key, so any user or program on this computer can read them; every other route requires the local API key.</span></p>
+      <p><span id="openapiLabel">Interface definition:</span> <a id="openapiLink" href="/openapi.json" target="_blank" rel="noreferrer">openapi.json</a></p>
+    </section>
+    <section class="card wide">
+      <h2 id="pairHeading">Link an account</h2>
+      <ol>
+        <li id="step1">Open WhatsApp on your phone.</li>
+        <li id="step2">Go to Settings → Linked devices → Link a device.</li>
+        <li id="step3">Scan the QR code below. It refreshes automatically; scan only with your own WhatsApp.</li>
+        <li id="step4">Keep your phone online for a while after scanning. Web pairing usually syncs available recent history, not every old record.</li>
+      </ol>
+      <img id="qr" alt="WhatsApp linked-device QR code">
+      <p id="qrHint">Waiting for a live QR code…</p>
+    </section>
+    <section class="card wide">
+      <p class="notice" id="footerNotice">This page links an independent gateway, not the desktop WhatsApp app. Their logins are separate. The gateway does not join groups or send messages on its own.</p>
+      <h2 id="autoHeading">What happens after scanning</h2>
+      <p id="autoP1">Incoming history is received and archived, new messages continue to be saved, and API-key-protected endpoints are opened for querying, sending, replying, reacting, and marking messages read.</p>
+      <p id="autoP2">The API key is stored in the gateway data directory and is never shown on this page or in logs.</p>
+    </section>
+  </div>
+</main>
+<script>
+  /* TEXT-BEGIN */
+  const TEXT = {
+    en: {
+      title: 'WhatsApp Local Gateway', heading: 'WhatsApp Local Gateway', sub: 'Independent linked device · local two-way messaging, history archive, and API service',
+      checking: 'Checking service…', connection: 'Connection', account: 'Account', messages: 'Messages', chats: 'Chats', history: 'History sync',
+      notLinked: 'Not linked yet', waitingScan: 'Waiting for scan', securityHeading: 'Local security boundary', securityPrefix: 'The service listens only on ', listenAddress: '127.0.0.1:3210', securitySuffix: '; it has no LAN or public entry point. This page and the health, status, QR and OpenAPI routes need no key, so any user or program on this computer can read them; every other route requires the local API key.', openapiLabel: 'Interface definition:', openapiLink: 'openapi.json',
+      pairHeading: 'Link an account', step1: 'Open WhatsApp on your phone.', step2: 'Go to Settings → Linked devices → Link a device.', step3: 'Scan the QR code below. It refreshes automatically; scan only with your own WhatsApp.', step4: 'Keep your phone online for a while after scanning. Web pairing usually syncs available recent history, not every old record.', qrAlt: 'WhatsApp linked-device QR code', qrWaiting: 'Waiting for a live QR code…',
+      footerNotice: 'This page links an independent gateway, not the desktop WhatsApp app. Their logins are separate. The gateway does not join groups or send messages on its own.', autoHeading: 'What happens after scanning', autoP1: 'Incoming history is received and archived, new messages continue to be saved, and API-key-protected endpoints are opened for querying, sending, replying, reacting, and marking messages read.', autoP2: 'The API key is stored in the gateway data directory and is never shown on this page or in logs.',
+      starting: 'Starting', connecting: 'Connecting', awaiting_scan: 'Waiting for scan', connected: 'Connected', pairing: 'Finishing link; do not scan again', reconnecting: 'Finishing link and reconnecting; do not scan again', disconnected: 'Disconnected; reconnecting', logged_out: 'Link expired; scan again', error: 'Startup error', stopped: 'Stopped', client_outdated: 'Client version rejected; the gateway needs an update', connection_replaced: 'Connection replaced by another instance', session_error: 'Session rejected; inspect it before linking again', session_incompatible: 'Session incompatible with the server', connection_rejected: 'Connection rejected by WhatsApp',
+      historyWaiting: 'waiting', historyCount: ' messages', qrGenerated: 'QR generated: ', justNow: 'just now', connectedHint: 'Account linked; no need to scan again.', pairingHint: 'Finishing link and reconnecting. Do not scan again.', loggedOutHint: 'This link expired. Generate a new QR code; do not scan the old one.', unavailable: 'Local service unavailable', retryHint: 'Connection is temporarily unavailable; the old QR code is hidden. Retrying.'
+    },
+    zh: {
+      title: 'WhatsApp 本地网关', heading: 'WhatsApp 本地网关', sub: '独立关联设备 · 本机双向收发、历史归档与 API 服务',
+      checking: '正在检查服务…', connection: '连接', account: '账号', messages: '消息', chats: '会话', history: '历史同步',
+      notLinked: '尚未关联', waitingScan: '等待扫码', securityHeading: '本机安全边界', securityPrefix: '服务只监听 ', listenAddress: '127.0.0.1:3210', securitySuffix: '，没有局域网或公网入口。本页面以及健康检查、状态、二维码和 OpenAPI 接口不需要密钥，本机上的任何用户或程序都能读取；其余接口都需要本机的 API Key。', openapiLabel: '接口定义：', openapiLink: 'openapi.json',
+      pairHeading: '关联账号', step1: '在你的手机上打开 WhatsApp。', step2: '进入“设置” → “已关联设备” → “关联设备”。', step3: '扫描下方二维码。二维码会自动刷新；请只用你自己的 WhatsApp 扫码。', step4: '扫码后请让手机保持联网一段时间。Web 配对通常只同步可用的近期历史，不保证全部旧记录。', qrAlt: 'WhatsApp 关联设备二维码', qrWaiting: '正在等待实时二维码…',
+      footerNotice: '此页面关联的是独立网关，不是桌面 WhatsApp 应用。两者登录互不替代。网关自己不会加群，也不会主动发消息。', autoHeading: '扫码后会自动进行', autoP1: '接收并归档历史同步数据，持续保存新收发消息，并开放受 API Key 保护的查询、发送、回复、表情和已读接口。', autoP2: 'API Key 存放在网关的数据目录中，不会显示在本页面或日志中。',
+      starting: '正在启动', connecting: '正在连接', awaiting_scan: '等待扫码', connected: '已连接', pairing: '正在完成关联，请勿重复扫码', reconnecting: '正在完成关联并重连，请勿重复扫码', disconnected: '已断开，正在重连', logged_out: '关联已失效，需要重新扫码', error: '启动错误', stopped: '已停止', client_outdated: '客户端版本被拒绝，网关需要更新', connection_replaced: '连接被另一个实例顶替', session_error: '会话被拒绝，重新关联前请先检查', session_incompatible: '会话与服务器不兼容', connection_rejected: '连接被 WhatsApp 拒绝',
+      historyWaiting: '等待中', historyCount: ' 条', qrGenerated: '二维码生成时间：', justNow: '刚刚', connectedHint: '账号已经关联，无需再次扫码。', pairingHint: '正在完成关联并重连。请勿重复扫码。', loggedOutHint: '这份关联已失效，请重新生成二维码；不要继续扫描旧码。', unavailable: '本机服务不可用', retryHint: '连接暂时不可用，旧二维码已隐藏；正在重试。'
+    }
+  };
+  /* TEXT-END */
+  const params = new URLSearchParams(location.search);
+  /* LANG-BEGIN */
+  function resolveLang(override, browser) {
+    const wanted = String(override || '').toLowerCase();
+    if (wanted === 'en' || wanted.startsWith('en-')) return 'en';
+    if (wanted === 'zh' || wanted.startsWith('zh-')) return 'zh';
+    return String(browser || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  }
+  /* LANG-END */
+  const lang = resolveLang(params.get('lang'), navigator.language);
+  const text = TEXT[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.title = text.title;
+  const textIds = { pageHeading:'heading', pageSub:'sub', statusText:'checking', connectionLabel:'connection', accountLabel:'account', messagesLabel:'messages', chatsLabel:'chats', historyLabel:'history', self:'notLinked', history:'waitingScan', securityHeading:'securityHeading', securityPrefix:'securityPrefix', listenAddress:'listenAddress', securitySuffix:'securitySuffix', openapiLabel:'openapiLabel', openapiLink:'openapiLink', pairHeading:'pairHeading', step1:'step1', step2:'step2', step3:'step3', step4:'step4', qrHint:'qrWaiting', footerNotice:'footerNotice', autoHeading:'autoHeading', autoP1:'autoP1', autoP2:'autoP2'};
+  for (const [id, key] of Object.entries(textIds)) document.getElementById(id).textContent = text[key];
+  document.getElementById('qr').alt = text.qrAlt;
+  document.getElementById('listenAddress').textContent = location.host || text.listenAddress;
+  const labels = Object.fromEntries(['starting','connecting','awaiting_scan','connected','pairing','reconnecting','disconnected','logged_out','error','stopped','client_outdated','connection_replaced','session_error','session_incompatible','connection_rejected'].map(k => [k, text[k]]));
+  let refreshInFlight = false;
+  async function refresh() {
+    if (refreshInFlight) return;
+    refreshInFlight = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const [statusResponse, qrResponse] = await Promise.all([
+        fetch('/v1/status', { cache: 'no-store', signal: controller.signal }), fetch('/v1/qr', { cache: 'no-store', signal: controller.signal })
+      ]);
+      if (!statusResponse.ok || !qrResponse.ok) throw new Error('Gateway response failed');
+      const status = await statusResponse.json();
+      const qr = await qrResponse.json();
+      const label = labels[status.connection] || status.connection;
+      document.getElementById('statusText').textContent = label;
+      document.getElementById('connection').textContent = label;
+      document.getElementById('self').textContent = status.self || text.notLinked;
+      document.getElementById('messages').textContent = status.archive?.messages ?? 0;
+      document.getElementById('chats').textContent = status.archive?.chats ?? 0;
+      document.getElementById('history').textContent = `${status.history?.status || text.historyWaiting} · ${status.history?.messages || 0}${text.historyCount}`;
+      const badge = document.getElementById('statusBadge');
+      badge.className = `status ${status.connection === 'connected' ? 'connected' : ['error','logged_out','client_outdated','connection_replaced','session_error','session_incompatible','connection_rejected'].includes(status.connection) ? 'error' : ''}`;
+      const image = document.getElementById('qr');
+      const hint = document.getElementById('qrHint');
+      if (status.connection === 'awaiting_scan' && qr.connection === 'awaiting_scan' && qr.available && qr.dataUrl) {
+        image.src = qr.dataUrl; image.style.display = 'block';
+        hint.textContent = `${text.qrGenerated}${qr.generatedAt || text.justNow}`;
+      } else {
+        image.style.display = 'none'; image.removeAttribute('src');
+        hint.textContent = status.connection === 'connected' ? text.connectedHint : ['pairing', 'reconnecting'].includes(status.connection) ? text.pairingHint : status.connection === 'logged_out' ? text.loggedOutHint : text.qrWaiting;
+      }
+    } catch (error) {
+      document.getElementById('statusText').textContent = text.unavailable;
+      document.getElementById('statusBadge').className = 'status error';
+      document.getElementById('qr').style.display = 'none';
+      document.getElementById('qr').removeAttribute('src');
+      document.getElementById('qrHint').textContent = text.retryHint;
+    } finally {
+      clearTimeout(timeout);
+      refreshInFlight = false;
+    }
+  }
+  refresh();
+  setInterval(refresh, 3000);
+</script>
+</body>
+</html>

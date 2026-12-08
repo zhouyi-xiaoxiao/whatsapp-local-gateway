@@ -1,0 +1,12 @@
+node_modules/
+*.log
+.DS_Store
+*.sqlite
+*.sqlite-*
+state/
+api-key.txt
+config.json
+runtime-info.json
+gateway.pid
+*.tmp
+.env

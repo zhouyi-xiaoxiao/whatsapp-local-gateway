@@ -1,0 +1,43 @@
+{
+  "name": "whatsapp-local-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-only WhatsApp linked-device gateway with history archival and a REST API",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhouyi-xiaoxiao/whatsapp-local-gateway.git"
+  },
+  "homepage": "https://github.com/zhouyi-xiaoxiao/whatsapp-local-gateway#readme",
+  "bugs": {
+    "url": "https://github.com/zhouyi-xiaoxiao/whatsapp-local-gateway/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "smoke:mcp": "node scripts/smoke-mcp.mjs",
+    "check": "node --check src/config.mjs && node --check src/db.mjs && node --check src/diagnostics.mjs && node --check src/errors.mjs && node --check src/group-management.mjs && node --check src/groups.mjs && node --check src/http.mjs && node --check src/logger.mjs && node --check src/mcp-server.mjs && node --check src/normalize.mjs && node --check src/server.mjs && node --check src/whatsapp.mjs && node --check scripts/gateway-cli.mjs && node --check scripts/import-iphone-export.mjs && node --check scripts/probe-groups.mjs && node --check scripts/smoke-mcp.mjs && node --check examples/daily-digest.mjs",
+    "test": "node --test",
+    "import:iphone": "node scripts/import-iphone-export.mjs",
+    "smoke:groups:offline": "node scripts/probe-groups.mjs"
+  },
+  "dependencies": {
+    "@cacheable/node-cache": "1.7.6",
+    "@modelcontextprotocol/client": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
+    "@whiskeysockets/baileys": "file:vendor/whiskeysockets-baileys-7.0.0-rc14.patch.1.tgz",
+    "adm-zip": "0.6.0",
+    "https-proxy-agent": "7.0.6",
+    "mime-types": "3.0.1",
+    "pino": "9.7.0",
+    "qrcode": "1.5.4",
+    "zod": "4.4.3"
+  },
+  "allowScripts": {
+    "@whiskeysockets/baileys@7.0.0-rc14.patch.1": true,
+    "protobufjs@7.6.5": true
+  },
+  "license": "MIT"
+}
