@@ -322,3 +322,27 @@ The bundled library is described in [`vendor/README.md`](vendor/README.md).
 Run `npm test` for the project tests.
 Known limits: history is best effort, media is local-only, calls are unsupported, and capability does not prove remote permission or delivery.
 The project is licensed under [`LICENSE`](LICENSE).
+
+## FAQ / Common Questions
+
+### Is this an official WhatsApp service?
+No. It is an unofficial local gateway and retains the repository's warning about linked-device automation, account restrictions, privacy, and spam.
+
+### What is the local security boundary?
+The HTTP server is intended for loopback use, and API-key-protected routes keep archive and action access on the local machine unless the user configures an optional webhook or model endpoint.
+
+### How do REST and MCP differ?
+The loopback HTTP API is the stable programmatic surface. The MCP server maps that surface into assistant tools without creating a second WhatsApp session.
+
+### Can it send messages automatically?
+Sending is user-configured and remains subject to the gateway's local controls. The project does not provide bulk marketing, phone-number discovery, or remote access.
+
+## Related Projects & Author
+
+This repository is part of a local-first agent and messaging portfolio.
+
+- [feishu-standin](https://github.com/zhouyi-xiaoxiao/feishu-standin)
+- [wechat-local-gateway](https://github.com/zhouyi-xiaoxiao/wechat-local-gateway)
+- [whatsapp-local-gateway](https://github.com/zhouyi-xiaoxiao/whatsapp-local-gateway)
+- [openclaw-foundry-socialos](https://github.com/zhouyi-xiaoxiao/openclaw-foundry-socialos)
+- [Zhouyi Xiaoxiao](https://zhouyixiaoxiao.com/)

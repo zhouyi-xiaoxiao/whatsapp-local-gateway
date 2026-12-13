@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "WhatsApp Local Gateway"
+message: "If you use this software, please cite the repository."
+type: software
+authors:
+  - family-names: Zhouyi
+    given-names: Xiaoxiao
+    affiliation: University of Bristol
+    website: https://zhouyixiaoxiao.com/
+repository-code: https://github.com/zhouyi-xiaoxiao/whatsapp-local-gateway
+url: https://github.com/zhouyi-xiaoxiao/whatsapp-local-gateway
+license: MIT
+keywords:
+  - whatsapp
+  - local-first
+  - agent-gateway
+  - mcp
+  - rest
+  - privacy
+  - loopback
+  - nodejs
+  - sqlite
+  - linked-device
+abstract: "A local-only Node.js gateway that archives one linked WhatsApp device and exposes loopback HTTP and MCP access with explicit user-controlled sending."
