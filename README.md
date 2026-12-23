@@ -148,7 +148,7 @@ A completed operation can be read at `/v1/operations/<key>` without sending agai
 ```sh
 curl -X POST -H "X-API-Key: $WHATSAPP_GATEWAY_API_KEY" \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: digest-20261207' \
-  -d '{"chatId":"15555550101@s.whatsapp.net","text":"Hello"}' \
+  -d '{"to":"15555550101@s.whatsapp.net","text":"Hello"}' \
   http://127.0.0.1:3210/v1/messages/text
 ```
 
