@@ -54,13 +54,16 @@ export function contactDisplayName(contact, id) { return contact?.name || contac
 
 function flatten(value) { return value.replace(/[\r\n]+/g, ' '); }
 
+// Types the archive stores for plain text: live messages, link/reply text, and imported exports.
+const TEXT_TYPES = new Set(['conversation', 'extendedTextMessage', 'text-export', 'text']);
+
 export function messageLine(message, chatNames, contacts) {
   const chatId = message.chat_id;
   const chatName = chatNames.get(chatId) || chatId;
   const senderId = message.from_me ? 'me' : (message.participant_id || chatId);
   const sender = message.from_me ? 'me' : contactDisplayName(contacts.get(senderId), senderId);
   let text;
-  if (message.type === 'text' && typeof message.text === 'string') text = flatten(message.text);
+  if (TEXT_TYPES.has(message.type) && typeof message.text === 'string') text = flatten(message.text);
   else {
     text = `[${message.type || 'unknown'} message]`;
     if (typeof message.caption === 'string' && message.caption.trim()) text += ` ${flatten(message.caption)}`;
