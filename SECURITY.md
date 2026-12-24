@@ -43,7 +43,7 @@ On macOS and Linux the gateway creates its home directories owner-only; existing
 
 ## What local users and programs can see without the key
 
-These routes need no key: `/`, `/health`, `/v1/health`, `/v1/status`, `/v1/qr`, and `/openapi.json`. They expose the pairing page, process health, connection state and uptime, the status timestamps, a fixed description of the last error, archive counts, masked account id and history state, the OpenAPI description, and (while waiting for a scan) the live pairing QR. Any user or program on the same computer can read them, including the pairing QR whenever the gateway is waiting for a scan (at first start, or after the link expires). Do not run or pair the gateway on a computer you share with people you do not trust, and after pairing confirm that the masked account id in `/v1/status` is yours.
+These routes need no key: `/`, `/health`, `/v1/health`, `/v1/status`, `/v1/qr`, and `/openapi.json`. They expose the pairing page, process health, connection state and uptime, the status timestamps, a fixed description of the last error, archive counts, masked account id and history state, the OpenAPI description, and (while waiting for a scan) the live pairing QR. If the gateway fails while answering one of them, the reply is a fixed sentence; up to 1.1.1 it could contain the database's error text or a local file path. Any user or program on the same computer can read them, including the pairing QR whenever the gateway is waiting for a scan (at first start, or after the link expires). Do not run or pair the gateway on a computer you share with people you do not trust, and after pairing confirm that the masked account id in `/v1/status` is yours.
 
 ## Assistants and model endpoints
 

@@ -137,6 +137,7 @@ export class GatewayHttpServer {
 
     const url = new URL(request.url, `http://${urlHost(this.config.host)}:${this.config.port}`);
     const pathname = url.pathname;
+    let authorized = false;
 
     try {
       if (request.method === 'GET' && pathname === '/') {
@@ -172,6 +173,7 @@ export class GatewayHttpServer {
       if (!this.isAuthorized(request)) {
         return sendJson(response, 401, { error: 'Missing or invalid X-API-Key.' });
       }
+      authorized = true;
 
       if (request.method === 'GET' && pathname === '/v1/capabilities') {
         return sendJson(response, 200, {
@@ -370,6 +372,8 @@ export class GatewayHttpServer {
       return sendJson(response, 404, { error: 'Not found.' });
     } catch (error) {
       this.logger.warn({ err: error, method: request.method, route: this.routeName(pathname) }, 'HTTP request failed');
+      // Without a key only a fixed text: the error can name a local path or carry database text.
+      if (!authorized) return sendJson(response, 500, { ok: false, error: 'The gateway could not answer this request. See logs/gateway.log.' });
       return sendJson(response, requestErrorStatus(error), requestErrorBody(error));
     }
   }
