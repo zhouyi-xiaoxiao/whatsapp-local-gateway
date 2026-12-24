@@ -63,7 +63,7 @@ export function validateMediaPath(filePath, { roots = mediaRoots() } = {}) {
 
 export function buildServer({ fetchImpl = globalThis.fetch, apiKeyReader } = {}) {
 const server = new McpServer(
-  { name: 'whatsapp-local', version: '1.0.0' },
+  { name: 'whatsapp-local', version: '1.1.0' },
   { instructions }
 );
 

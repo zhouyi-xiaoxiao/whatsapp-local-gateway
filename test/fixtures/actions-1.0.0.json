@@ -1,0 +1,422 @@
+[
+ {
+  "name": "text",
+  "status": 200,
+  "wire": [
+   {
+    "to": "15550000002@s.whatsapp.net",
+    "id": "<text>",
+    "type": "text",
+    "received": {
+     "1": {
+      "deviceSentMessage": {
+       "destinationJid": "15550000002@s.whatsapp.net",
+       "message": {
+        "extendedTextMessage": {
+         "text": "Hello"
+        }
+       }
+      }
+     },
+     "2": {
+      "extendedTextMessage": {
+       "text": "Hello"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "reply",
+  "status": 200,
+  "wire": [
+   {
+    "to": "100000000000002@lid",
+    "id": "<reply>",
+    "type": "text",
+    "received": {
+     "1": {
+      "deviceSentMessage": {
+       "destinationJid": "100000000000002@lid",
+       "message": {
+        "extendedTextMessage": {
+         "text": "Reply",
+         "contextInfo": {
+          "stanzaId": "HELLO1",
+          "participant": "100000000000002@lid",
+          "quotedMessage": {
+           "conversation": "hello"
+          }
+         }
+        }
+       }
+      }
+     },
+     "2": {
+      "extendedTextMessage": {
+       "text": "Reply",
+       "contextInfo": {
+        "stanzaId": "HELLO1",
+        "participant": "100000000000002@lid",
+        "quotedMessage": {
+         "conversation": "hello"
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "edit",
+  "status": 200,
+  "state": "accepted_not_confirmed",
+  "wire": [
+   {
+    "to": "15550000002@s.whatsapp.net",
+    "id": "<edit>",
+    "type": "text",
+    "edit": "1",
+    "received": {
+     "1": {
+      "deviceSentMessage": {
+       "destinationJid": "15550000002@s.whatsapp.net",
+       "message": {
+        "protocolMessage": {
+         "key": {
+          "remoteJid": "15550000002@s.whatsapp.net",
+          "fromMe": true,
+          "id": "<text>"
+         },
+         "type": "MESSAGE_EDIT",
+         "editedMessage": {
+          "extendedTextMessage": {
+           "text": "Edited"
+          }
+         }
+        }
+       }
+      }
+     },
+     "2": {
+      "protocolMessage": {
+       "key": {
+        "remoteJid": "15550000002@s.whatsapp.net",
+        "fromMe": true,
+        "id": "<text>"
+       },
+       "type": "MESSAGE_EDIT",
+       "editedMessage": {
+        "extendedTextMessage": {
+         "text": "Edited"
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "reaction",
+  "status": 200,
+  "wire": [
+   {
+    "to": "100000000000002@lid",
+    "id": "<reaction>",
+    "type": "reaction",
+    "received": {
+     "1": {
+      "deviceSentMessage": {
+       "destinationJid": "100000000000002@lid",
+       "message": {
+        "reactionMessage": {
+         "key": {
+          "remoteJid": "100000000000002@lid",
+          "fromMe": false,
+          "id": "HELLO1",
+          "participant": ""
+         },
+         "text": "👍"
+        }
+       }
+      }
+     },
+     "2": {
+      "reactionMessage": {
+       "key": {
+        "remoteJid": "100000000000002@lid",
+        "fromMe": false,
+        "id": "HELLO1",
+        "participant": ""
+       },
+       "text": "👍"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "revoke",
+  "status": 200,
+  "state": "accepted_not_confirmed",
+  "wire": [
+   {
+    "to": "15550000002@s.whatsapp.net",
+    "id": "<revoke>",
+    "type": "text",
+    "edit": "7",
+    "received": {
+     "1": {
+      "deviceSentMessage": {
+       "destinationJid": "15550000002@s.whatsapp.net",
+       "message": {
+        "protocolMessage": {
+         "key": {
+          "remoteJid": "15550000002@s.whatsapp.net",
+          "fromMe": true,
+          "id": "<text>"
+         },
+         "type": "REVOKE"
+        }
+       }
+      }
+     },
+     "2": {
+      "protocolMessage": {
+       "key": {
+        "remoteJid": "15550000002@s.whatsapp.net",
+        "fromMe": true,
+        "id": "<text>"
+       },
+       "type": "REVOKE"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "read",
+  "status": 200,
+  "wire": [
+   {
+    "tag": "receipt",
+    "type": "read",
+    "id": "HELLO1"
+   }
+  ]
+ },
+ {
+  "name": "group text",
+  "status": 200,
+  "wire": [
+   {
+    "to": "120363000000000001@g.us",
+    "id": "<group text>",
+    "type": "text",
+    "received": {
+     "1": {
+      "extendedTextMessage": {
+       "text": "Hi @15550000002",
+       "contextInfo": {
+        "mentionedJid": [
+         "15550000002@s.whatsapp.net"
+        ],
+        "nonJidMentions": 0
+       }
+      }
+     },
+     "2": {
+      "extendedTextMessage": {
+       "text": "Hi @15550000002",
+       "contextInfo": {
+        "mentionedJid": [
+         "15550000002@s.whatsapp.net"
+        ],
+        "nonJidMentions": 0
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "group edit",
+  "status": 200,
+  "state": "accepted_not_confirmed",
+  "wire": [
+   {
+    "to": "120363000000000001@g.us",
+    "id": "<group edit>",
+    "type": "text",
+    "edit": "1",
+    "received": {
+     "1": {
+      "protocolMessage": {
+       "key": {
+        "remoteJid": "120363000000000001@g.us",
+        "fromMe": true,
+        "id": "<group text>",
+        "participant": "15550000001:5@s.whatsapp.net"
+       },
+       "type": "MESSAGE_EDIT",
+       "editedMessage": {
+        "extendedTextMessage": {
+         "text": "Edited"
+        }
+       }
+      }
+     },
+     "2": {
+      "protocolMessage": {
+       "key": {
+        "remoteJid": "120363000000000001@g.us",
+        "fromMe": true,
+        "id": "<group text>",
+        "participant": "15550000001:5@s.whatsapp.net"
+       },
+       "type": "MESSAGE_EDIT",
+       "editedMessage": {
+        "extendedTextMessage": {
+         "text": "Edited"
+        }
+       }
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "group revoke",
+  "status": 200,
+  "state": "accepted_not_confirmed",
+  "wire": [
+   {
+    "to": "120363000000000001@g.us",
+    "id": "<group revoke>",
+    "type": "text",
+    "edit": "7",
+    "received": {
+     "1": {
+      "protocolMessage": {
+       "key": {
+        "remoteJid": "120363000000000001@g.us",
+        "fromMe": true,
+        "id": "<group text>",
+        "participant": "15550000001:5@s.whatsapp.net"
+       },
+       "type": "REVOKE"
+      }
+     },
+     "2": {
+      "protocolMessage": {
+       "key": {
+        "remoteJid": "120363000000000001@g.us",
+        "fromMe": true,
+        "id": "<group text>",
+        "participant": "15550000001:5@s.whatsapp.net"
+       },
+       "type": "REVOKE"
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "name": "group add",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "add",
+    "participants": [
+     "15550000003@s.whatsapp.net"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group promote",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "promote",
+    "participants": [
+     "100000000000003@lid"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group demote",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "demote",
+    "participants": [
+     "100000000000003@lid"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group remove",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "remove",
+    "participants": [
+     "100000000000003@lid"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "group description",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "description",
+    "participants": [],
+    "value": "About"
+   }
+  ]
+ },
+ {
+  "name": "group subject",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "subject",
+    "participants": [],
+    "value": "Renamed"
+   }
+  ]
+ },
+ {
+  "name": "group create",
+  "status": 200,
+  "state": "verified",
+  "wire": [
+   {
+    "action": "create",
+    "participants": [
+     "15550000002@s.whatsapp.net"
+    ],
+    "value": "New group"
+   }
+  ]
+ }
+]

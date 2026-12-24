@@ -1,4 +1,4 @@
-import { maskedJid, statusCode, disconnectDiagnosis, safeIqError, readAccountStanding, CLIENT_OUTDATED_CODE } from './diagnostics.mjs';
+import { maskedJid, statusCode, disconnectDiagnosis, disconnectDetail, safeIqError, readAccountStanding, CLIENT_OUTDATED_CODE } from './diagnostics.mjs';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -55,9 +55,10 @@ const SESSION_RETRY_WINDOW_MS = 24 * 3600_000;
 const SESSION_STABLE_MIN_MS = 30 * 60_000;
 const SESSION_STABLE_RETRY_DELAY_MS = 20_000;
 
-// Short text for a disconnect reason (the Boom message, e.g. "Stream Errored (xxx)"), used only in
-// logs and /v1/status: drop anything containing @ (JIDs) and digit runs of 6 or more, keep letters,
-// digits, spaces, parentheses, underscores, hyphens and colons, and cut at 80 characters.
+// Short text for a disconnect reason (the Boom message, e.g. "Stream Errored (xxx)"), shown in
+// /v1/status; the log uses disconnectDetail instead. Drops anything containing @ (JIDs) and digit
+// runs of 6 or more, keeps letters, digits, spaces, parentheses, underscores, hyphens and colons,
+// and cuts at 80 characters.
 export function shortDisconnectReason(error) {
   const message = error?.message;
   if (typeof message !== 'string') return null;
@@ -295,7 +296,7 @@ export class WhatsAppGateway extends EventEmitter {
     try {
       const { state, saveCreds } = await useMultiFileAuthState(this.config.paths.auth);
       if (this.stopping || generation !== this.connectionGeneration) return;
-      this.state.version = 'baileys-7.0.0-rc14+pr2741+pr2749+pr2765';
+      this.state.version = 'baileys-7.2.4';
       const forceVersion = this.forceWaWebVersionRefresh;
       this.forceWaWebVersionRefresh = false;
       const waWebVersion = await this.resolveWaWebVersion({ force: forceVersion });
@@ -333,12 +334,7 @@ export class WhatsAppGateway extends EventEmitter {
         msgRetryCounterCache: this.retryCounterCache,
         syncFullHistory: Boolean(this.config.historySync),
         shouldSyncHistoryMessage: () => Boolean(this.config.historySync),
-        getMessage: async (key) => {
-          if (!key?.remoteJid || !key?.id) return undefined;
-          const raw = this.db.getRawMessage(key.remoteJid, key.id);
-          if (!raw) return undefined;
-          try { return decodeBaileys(raw)?.message; } catch { return undefined; }
-        }
+        getMessage: async (key) => this.lookupStoredMessage(key)
       });
 
       this.socket = socket;
@@ -358,6 +354,19 @@ export class WhatsAppGateway extends EventEmitter {
     } finally {
       if (generation === this.connectionGeneration) this.connecting = false;
     }
+  }
+
+  // Baileys calls this to answer a "please resend" receipt. A received message must never be sent
+  // back as our own (GHSA-mchp-4q3r-rw7m), so the stored direction has to match the requested one.
+  lookupStoredMessage(key) {
+    if (!key?.remoteJid || !key?.id) return undefined;
+    const raw = this.db.getRawMessage(key.remoteJid, key.id);
+    if (!raw) return undefined;
+    try {
+      const stored = decodeBaileys(raw);
+      if (Boolean(stored?.key?.fromMe) !== key.fromMe) return undefined; // also when key has no direction
+      return stored?.message;
+    } catch { return undefined; }
   }
 
   attachEvents(socket, generation = this.connectionGeneration) {
@@ -433,22 +442,6 @@ export class WhatsAppGateway extends EventEmitter {
         this.qrGeneration += 1;
         this.sessionRetryAt = null;
         const code = statusCode(lastDisconnect?.error);
-        const safeReason = (value) => {
-          if (typeof value !== 'string') return null;
-          const trimmed = value.trim().slice(0, 120);
-          return /^[A-Za-z0-9 _./:-]*$/.test(trimmed) ? trimmed : null;
-        };
-        const transportError = {
-          name: typeof lastDisconnect?.error?.name === 'string' ? lastDisconnect.error.name.slice(0, 80) : null,
-          kind: typeof lastDisconnect?.error?.constructor?.name === 'string' ? lastDisconnect.error.constructor.name.slice(0, 80) : null,
-          data: typeof lastDisconnect?.error?.data === 'number' ? lastDisconnect.error.data : null,
-          outputStatus: Number.isInteger(lastDisconnect?.error?.output?.statusCode) ? lastDisconnect.error.output.statusCode : null,
-          reason: safeReason(lastDisconnect?.error?.message),
-          payloadError: safeReason(lastDisconnect?.error?.output?.payload?.error),
-          payloadReason: safeReason(lastDisconnect?.error?.output?.payload?.reason),
-          causeCode: Number.isInteger(lastDisconnect?.error?.cause?.code) ? lastDisconnect.error.cause.code : null,
-          causeName: typeof lastDisconnect?.error?.cause?.name === 'string' ? lastDisconnect.error.cause.name.slice(0, 80) : null
-        };
         this.state.disconnectedAt = new Date().toISOString();
         this.state.qrAvailable = false;
         this.state.qrDataUrl = null;
@@ -457,6 +450,7 @@ export class WhatsAppGateway extends EventEmitter {
         this.state.lastDisconnectReason = reason;
         const connectedForMs = Number.isFinite(openedAtMs) ? Date.now() - openedAtMs : null;
         openedAtMs = null;
+        const detail = disconnectDetail(lastDisconnect?.error);
         const diagnosis = disconnectDiagnosis(code, DisconnectReason);
         if (code === DisconnectReason.restartRequired) {
           clearTimeout(this.reconnectTimer);
@@ -473,7 +467,7 @@ export class WhatsAppGateway extends EventEmitter {
           this.state.connection = diagnosis.connection;
           this.state.recoveryAction = diagnosis.recoveryAction;
           this.state.lastError = diagnosis.message;
-          this.logger.warn({ code, reason, recoveryAction: diagnosis.recoveryAction, connectedForMs }, 'WhatsApp linked-device connection needs attention');
+          this.logger.warn({ code, ...detail, recoveryAction: diagnosis.recoveryAction, connectedForMs }, 'WhatsApp linked-device connection needs attention');
           if (code === CLIENT_OUTDATED_CODE) {
             // Version rejected: keep client_outdated/update_client so status checks flag it for a
             // person, and reconnect with the usual backoff after fetching the version again without the cache.
@@ -487,8 +481,8 @@ export class WhatsAppGateway extends EventEmitter {
           // Ordinary drops (428, 408, ...) are handled by the gateway's own backoff: clear any
           // recoveryAction left by an earlier 500, 405 or QR so status checks do not ask for a person.
           this.state.recoveryAction = null;
-          this.state.lastError = lastDisconnect?.error?.message || `Connection closed (${code ?? 'unknown'})`;
-          this.logger.warn({ code, transportError }, 'WhatsApp connection closed; reconnect scheduled');
+          this.state.lastError = reason || `Connection closed (${code ?? 'unknown'})`;
+          this.logger.warn({ code, ...detail, connectedForMs }, 'WhatsApp connection closed; reconnect scheduled');
           this.scheduleReconnect();
         }
         this.emit('status', this.publicStatus());
