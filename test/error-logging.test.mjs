@@ -157,6 +157,25 @@ test('failed HTTP request: the log names the route, not the id in the path', asy
   for (const other of ['/PLANTED', '/v1/PLANTED', '/toString', '/constructor']) assert.equal(server.routeName(other), 'other');
 });
 
+test('a route without a key answers a failure with a fixed text', async (t) => {
+  const { gateway, logger, logged } = setup(t);
+  const db = { getStats() { throw planted(); } };
+  const server = new GatewayHttpServer({ config: { host: '127.0.0.1', port: 3210 }, db, whatsapp: gateway, logger });
+  const get = async (url) => {
+    const sent = {};
+    await server.route({ method: 'GET', url, headers: { host: '127.0.0.1:3210' }, socket: { remoteAddress: '127.0.0.1' } },
+      { writeHead(code) { sent.code = code; }, end(body) { sent.body = String(body); } });
+    return sent;
+  };
+  const text = '{"ok":false,"error":"The gateway could not answer this request. See logs/gateway.log."}';
+  assert.deepEqual(await get('/v1/status'), { code: 500, body: text });
+  await logged('HTTP request failed');
+  t.mock.method(fs, 'readFileSync', () => { throw planted(); });
+  const page = await get('/');
+  t.mock.restoreAll();
+  assert.deepEqual(page, { code: 500, body: text });
+});
+
 // The real src/server.mjs in its own process. The preload replaces the WhatsApp side, so nothing connects.
 const src = new URL('../src/', import.meta.url).href;
 for (const [name, broken, msg, exitCode] of [

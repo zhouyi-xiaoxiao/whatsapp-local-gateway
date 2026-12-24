@@ -1,11 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Security
+
+- The routes that need no API key now answer an internal failure with status `500` and one fixed sentence. Up to 1.1.1, `/v1/status` returned the database's error text when the archive could not be read, and `/` returned a local file path when `public/index.html` was missing. The log still has the kind of error.
+
 ## 1.1.1
 
 ### Security
 
 - Errors are no longer written to `logs/gateway.log` as they are. Up to 1.1.0 the log hid an error's message but still wrote its stack trace, which repeats the message, and its other properties. That could put URLs, host names, file paths, phone numbers or a whole message object into the log. Now the log has `err.type` and, where there is one, a known error code, an HTTP status and `err.at`, the line of the gateway's own code. This covers every error the gateway logs, including startup and crashes. For a request the WhatsApp server refused, the log can have the status, a name from a fixed list or `other`, and a waiting time of at most seven days. Log files written by earlier versions are not changed.
-- `/v1/status`, which needs no API key, no longer shows error text. `lastDisconnectReason` is a reason from a fixed list or `other`. `lastError` is one of the gateway's own fixed sentences, such a reason, `Connection closed (<code>)` or `WhatsApp initialization failed (<kind>)`.
+- `/v1/status`, which needs no API key, no longer shows error text. `lastDisconnectReason` is a reason from a fixed list or `other`. `lastError` is one of the gateway's own fixed sentences, such a reason, `Connection closed (<code>)` or `WhatsApp initialization failed (<kind>)`. If the archive database could not be read, 1.1.1 still returned the database's error text.
 
 ### Changed
 
