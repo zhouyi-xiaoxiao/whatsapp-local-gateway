@@ -1,4 +1,4 @@
-import { maskedJid, statusCode, disconnectDiagnosis, disconnectDetail, safeIqError, readAccountStanding, CLIENT_OUTDATED_CODE } from './diagnostics.mjs';
+import { maskedJid, statusCode, disconnectDiagnosis, disconnectDetail, errorLabel, safeIqError, readAccountStanding, CLIENT_OUTDATED_CODE } from './diagnostics.mjs';
 import crypto from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -54,25 +54,6 @@ const SESSION_RETRY_WINDOW_MS = 24 * 3600_000;
 // reconnect in-process without counting it against the 24-hour limit.
 const SESSION_STABLE_MIN_MS = 30 * 60_000;
 const SESSION_STABLE_RETRY_DELAY_MS = 20_000;
-
-// Short text for a disconnect reason (the Boom message, e.g. "Stream Errored (xxx)"), shown in
-// /v1/status; the log uses disconnectDetail instead. Drops anything containing @ (JIDs) and digit
-// runs of 6 or more, keeps letters, digits, spaces, parentheses, underscores, hyphens and colons,
-// and cuts at 80 characters.
-export function shortDisconnectReason(error) {
-  const message = error?.message;
-  if (typeof message !== 'string') return null;
-  const cleaned = message
-    .slice(0, 200)
-    .replace(/\S*@\S*/g, ' ')
-    .replace(/\d{6,}/g, ' ')
-    .replace(/[^A-Za-z0-9 ()_:-]/g, '')
-    .replace(/ {2,}/g, ' ')
-    .trim()
-    .slice(0, 80)
-    .trim();
-  return cleaned || null;
-}
 
 function safeFileSegment(value) {
   return String(value || 'unknown').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100);
@@ -214,7 +195,7 @@ export class WhatsAppGateway extends EventEmitter {
       fs.renameSync(tempPath, this.waWebVersionFile);
     } catch (error) {
       try { fs.unlinkSync(tempPath); } catch {}
-      this.logger.warn({ reason: typeof error?.code === 'string' ? error.code : 'write_failed' }, 'Could not save WhatsApp Web client version');
+      this.logger.warn({ err: error }, 'Could not save WhatsApp Web client version');
     }
   }
 
@@ -250,7 +231,7 @@ export class WhatsAppGateway extends EventEmitter {
       }
       this.logger.warn('Latest WhatsApp Web client version unavailable');
     } catch (error) {
-      this.logger.warn({ reason: typeof error?.message === 'string' ? error.message.slice(0, 120) : 'fetch_failed' }, 'Latest WhatsApp Web client version fetch failed');
+      this.logger.warn({ err: error }, 'Latest WhatsApp Web client version fetch failed');
     }
     return this.fallbackWaWebVersion();
   }
@@ -348,7 +329,7 @@ export class WhatsAppGateway extends EventEmitter {
     } catch (error) {
       if (this.stopping || generation !== this.connectionGeneration) return;
       this.state.connection = 'error';
-      this.state.lastError = error?.message || String(error);
+      this.state.lastError = `WhatsApp initialization failed (${errorLabel(error)})`;
       this.logger.error({ err: error }, 'WhatsApp initialization failed');
       this.scheduleReconnect();
     } finally {
@@ -446,11 +427,10 @@ export class WhatsAppGateway extends EventEmitter {
         this.state.qrAvailable = false;
         this.state.qrDataUrl = null;
         this.state.lastDisconnectCode = code;
-        const reason = shortDisconnectReason(lastDisconnect?.error);
-        this.state.lastDisconnectReason = reason;
+        const detail = disconnectDetail(lastDisconnect?.error);
+        this.state.lastDisconnectReason = detail.reason;
         const connectedForMs = Number.isFinite(openedAtMs) ? Date.now() - openedAtMs : null;
         openedAtMs = null;
-        const detail = disconnectDetail(lastDisconnect?.error);
         const diagnosis = disconnectDiagnosis(code, DisconnectReason);
         if (code === DisconnectReason.restartRequired) {
           clearTimeout(this.reconnectTimer);
@@ -481,7 +461,7 @@ export class WhatsAppGateway extends EventEmitter {
           // Ordinary drops (428, 408, ...) are handled by the gateway's own backoff: clear any
           // recoveryAction left by an earlier 500, 405 or QR so status checks do not ask for a person.
           this.state.recoveryAction = null;
-          this.state.lastError = reason || `Connection closed (${code ?? 'unknown'})`;
+          this.state.lastError = detail.reason && detail.reason !== 'other' ? detail.reason : `Connection closed (${code ?? 'unknown'})`;
           this.logger.warn({ code, ...detail, connectedForMs }, 'WhatsApp connection closed; reconnect scheduled');
           this.scheduleReconnect();
         }
@@ -706,9 +686,9 @@ export class WhatsAppGateway extends EventEmitter {
         });
       })
       .catch((error) => {
-        this.logger.warn({ err: error, messageId: normalized.id }, 'Media download failed');
+        this.logger.warn({ err: error }, 'Media download failed');
         this.db.addEvent('media.download_failed', normalized.chatId, normalized.id, {
-          error: error?.message || String(error)
+          error: errorLabel(error)
         });
       });
   }
@@ -1125,7 +1105,7 @@ export class WhatsAppGateway extends EventEmitter {
         redirect: 'error',
         signal: AbortSignal.timeout(10_000)
       });
-      if (!response.ok) throw new Error(`Webhook returned HTTP ${response.status}`);
+      if (!response.ok) throw Object.assign(new Error('Webhook refused'), { statusCode: response.status });
     } catch (error) {
       this.logger.warn({ err: error }, 'Webhook delivery failed');
     }

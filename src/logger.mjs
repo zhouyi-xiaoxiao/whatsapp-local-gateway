@@ -1,5 +1,6 @@
 import path from 'node:path';
 import pino from 'pino';
+import { errorSummary } from './diagnostics.mjs';
 
 export function createLogger(config) {
   const destination = pino.destination({
@@ -13,6 +14,7 @@ export function createLogger(config) {
     {
       level: config.logLevel,
       base: { app: 'whatsapp-local-gateway' },
+      serializers: { err: errorSummary },
       redact: {
         paths: [
           'apiKey',
