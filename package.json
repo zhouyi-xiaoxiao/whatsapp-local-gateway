@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-local-gateway",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Local-only WhatsApp linked-device gateway with history archival and a REST API",
   "repository": {

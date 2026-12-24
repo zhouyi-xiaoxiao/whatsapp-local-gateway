@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DisconnectReason, DEFAULT_CONNECTION_CONFIG } from '@whiskeysockets/baileys';
 import { disconnectDiagnosis } from '../src/diagnostics.mjs';
-import { WhatsAppGateway, compareWaWebVersions, isValidWaWebVersion, shortDisconnectReason } from '../src/whatsapp.mjs';
+import { WhatsAppGateway, compareWaWebVersions, isValidWaWebVersion } from '../src/whatsapp.mjs';
 
 // Covers the 405 version rejection, the saved-version fallback and the limited in-process reconnects after a 500. Fully offline: no WhatsApp connection, no gateway process.
 const logger = { child() { return this; }, info() {}, warn() {}, error() {}, debug() {} };
@@ -348,26 +348,14 @@ function closeWith(socket, code, message) {
   socket.ev.emit('connection.update', { connection: 'close', lastDisconnect: { error: { message, output: { statusCode: code } } } });
 }
 
-test('shortDisconnectReason keeps the stream-error tag and drops JIDs, long digit runs and other characters', () => {
-  assert.equal(shortDisconnectReason({ message: 'Stream Errored (xml-not-well-formed)' }), 'Stream Errored (xml-not-well-formed)');
-  assert.equal(shortDisconnectReason({ message: 'Stream Errored (unknown)' }), 'Stream Errored (unknown)');
-  assert.equal(shortDisconnectReason({ message: `Stream Errored (ack) from ${FAKE_JID}` }), 'Stream Errored (ack) from');
-  assert.equal(shortDisconnectReason({ message: 'Connection Failure 445550000008 tag:x' }), 'Connection Failure tag:x');
-  assert.equal(shortDisconnectReason({ message: 'a.b/c "d" é <e> 12345' }), 'abc d e 12345');
-  const long = shortDisconnectReason({ message: `Stream Errored (${'x'.repeat(200)})` });
-  assert.equal(long.length, 80);
-  assert.match(long, /^Stream Errored \(x+$/);
-  for (const bad of [undefined, null, {}, { message: 42 }, { message: '@@@ ...' }]) assert.equal(shortDisconnectReason(bad), null);
-});
-
-test('close: the short reason goes into /v1/status, the log only gets a known reason, never the JID; open clears it', (t) => {
+test('close: /v1/status and the log only get a reason from the fixed list, never the JID; open clears it', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-01-01T00:00:00Z') });
   const { gateway, warns } = makeObservedGateway(t);
   const socket = openSocket(gateway);
   closeWith(socket, DisconnectReason.badSession, `Stream Errored (fixture-tag) ${FAKE_JID}`);
   const st = gateway.publicStatus();
   assert.equal(st.lastDisconnectCode, 500);
-  assert.equal(st.lastDisconnectReason, 'Stream Errored (fixture-tag)');
+  assert.equal(st.lastDisconnectReason, 'other');
   const entry = warns.find(w => w.msg === 'WhatsApp linked-device connection needs attention');
   assert.ok(entry);
   assert.equal(entry.obj.reason, 'other', 'a text that is not on the fixed list is not logged');
@@ -393,8 +381,9 @@ test('a stream error without a code (408) reconnects, and /v1/status and the log
   const st = gateway.publicStatus();
   assert.equal(st.connection, 'disconnected');
   assert.equal(st.recoveryAction, null);
-  assert.equal(st.lastError, 'Stream Errored (fixture-tag)');
-  assert.ok(!/445550000008|hello/.test(JSON.stringify([st, warns])));
+  assert.equal(st.lastError, 'Connection closed (408)');
+  assert.equal(st.lastDisconnectReason, 'other');
+  assert.ok(!/445550000008|hello|fixture-tag/.test(JSON.stringify([st, warns])));
   const { obj } = warns.find(w => w.msg === 'WhatsApp connection closed; reconnect scheduled');
   assert.deepEqual(obj, { code: 408, reason: 'other', connectedForMs: 0 }, 'nothing else about the error is logged');
   assert.equal(connects(), 0);

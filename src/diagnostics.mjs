@@ -1,3 +1,5 @@
+import os from 'node:os';
+
 export function maskedJid(jid) {
   if (!jid) return null;
   const normalized = String(jid).replace(/:\d+(?=@)/, '');
@@ -41,9 +43,9 @@ function knownReason(message) {
   return 'other';
 }
 
-// Why a connection ended, for the log. Values come from the fixed lists above, never from the
-// stanza: no ids, no sender, no content. missingAckClass is set when the server closed the stream
-// because a stanza of that class was never acknowledged (Baileys issue #2858).
+// Why a connection ended, for the log and /v1/status. Values come from the fixed lists above, never
+// from the stanza: no ids, no sender, no content. missingAckClass is set when the server closed the
+// stream because a stanza of that class was never acknowledged (Baileys issue #2858).
 export function disconnectDetail(error) {
   const detail = { reason: knownReason(error?.message) };
   const node = error?.data;
@@ -51,17 +53,60 @@ export function disconnectDetail(error) {
   return detail;
 }
 
+const KNOWN_ERROR_TYPES = new Set(['AbortError', 'AggregateError', 'AssertionError', 'Error', 'RangeError',
+  'ReferenceError', 'SyntaxError', 'TimeoutError', 'TypeError', 'URIError', 'ZodError']);
+const KNOWN_ERROR_CODES = new Set([...Object.keys(os.constants.errno), 'EAI_AGAIN', 'EAI_FAIL', 'ENOTFOUND',
+  'CERT_HAS_EXPIRED', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID', 'ERR_INVALID_ARG_TYPE', 'ERR_INVALID_ARG_VALUE',
+  'ERR_INVALID_URL', 'ERR_MODULE_NOT_FOUND', 'ERR_SQLITE_ERROR', 'ERR_STREAM_PREMATURE_CLOSE',
+  'UND_ERR_BODY_TIMEOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_SOCKET']);
+const SOURCE_URL = new URL('.', import.meta.url).href;
+
+// The line of the gateway's own code an error passed through, e.g. "whatsapp.mjs:351".
+function ownSourceLine(error) {
+  if (typeof error?.stack !== 'string') return null;
+  const start = error.stack.indexOf(SOURCE_URL);
+  if (start < 0) return null;
+  return /^[a-z-]{1,40}\.mjs:\d{1,5}(?=:\d)/.exec(error.stack.slice(start + SOURCE_URL.length))?.[0] ?? null;
+}
+
+// What may be written down about an error. Its message, stack and other properties can carry
+// addresses, file paths, ids or text from a server, so only values from the lists above, an HTTP
+// status and, if the stack has one, a line of this code are kept. The logger applies this to every { err }.
+export function errorSummary(error) {
+  const code = [error?.code, error?.cause?.code].find(c => KNOWN_ERROR_CODES.has(c));
+  const status = statusCode(error);
+  const at = ownSourceLine(error);
+  return {
+    type: KNOWN_ERROR_TYPES.has(error?.name) ? error.name : 'other',
+    ...(code ? { code } : {}), ...(status ? { status } : {}), ...(at ? { at } : {})
+  };
+}
+
+// The same as one short text, e.g. "TypeError ENOTFOUND" or "Error 404".
+export function errorLabel(error) {
+  const { type, code, status } = errorSummary(error);
+  return [type, code ?? status].filter(Boolean).join(' ');
+}
+
+const KNOWN_IQ_ERRORS = new Set(['bad-request', 'conflict', 'feature-not-implemented', 'forbidden', 'gone',
+  'internal-server-error', 'item-not-found', 'not-acceptable', 'not-allowed', 'not-authorized', 'rate-overlimit',
+  'resource-limit', 'service-unavailable']);
+const MAX_WAIT_SECONDS = 7 * 24 * 3600;
+
+// A request the server refused, for the log: its status, its name if it is on the list above, and
+// how long to wait. The IQ payload, the sender, and any other text or number are left out.
 export function safeIqError(node) {
   if (node?.tag !== 'iq' || node?.attrs?.type !== 'error') return null;
   const err = Array.isArray(node.content) ? node.content.find(n => n?.tag === 'error') : null;
   if (!err?.attrs) return null;
   const code = Number(err.attrs.code);
-  const result = { code: Number.isInteger(code) ? code : null };
-  if (typeof err.attrs.text === 'string' && /^[a-z][a-z0-9_:-]{0,120}$/i.test(err.attrs.text)) result.text = err.attrs.text;
+  const result = Number.isInteger(code) && code >= 100 && code <= 599 ? { code } : {};
+  if (err.attrs.text !== undefined) result.name = KNOWN_IQ_ERRORS.has(err.attrs.text) ? err.attrs.text : 'other';
   for (const name of ['retry_after', 'retry-after', 'duration', 'expiration', 'expires']) {
-    if (/^\d{1,15}$/.test(String(err.attrs[name] ?? ''))) result[name] = String(err.attrs[name]);
+    const value = String(err.attrs[name] ?? '');
+    if (/^\d{1,6}$/.test(value) && Number(value) <= MAX_WAIT_SECONDS) result[name] = Number(value);
   }
-  // Do not retain the IQ payload, sender, auth values or arbitrary attributes.
   return result;
 }
 

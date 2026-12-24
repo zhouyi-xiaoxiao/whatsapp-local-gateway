@@ -369,9 +369,17 @@ export class GatewayHttpServer {
 
       return sendJson(response, 404, { error: 'Not found.' });
     } catch (error) {
-      this.logger.warn({ err: error, method: request.method, pathname }, 'HTTP request failed');
+      this.logger.warn({ err: error, method: request.method, route: this.routeName(pathname) }, 'HTTP request failed');
       return sendJson(response, requestErrorStatus(error), requestErrorBody(error));
     }
+  }
+
+  // For the log: the documented route, never the group id or idempotency key in the path.
+  routeName(pathname) {
+    if (Object.hasOwn(this.openapi().paths, pathname)) return pathname;
+    if (pathname.startsWith('/v1/groups/')) return '/v1/groups/{groupId}';
+    if (pathname.startsWith('/v1/operations/')) return '/v1/operations/{idempotencyKey}';
+    return 'other';
   }
 
   broadcastEvent(event, data) {
@@ -386,7 +394,7 @@ export class GatewayHttpServer {
       openapi: '3.1.0',
       info: {
         title: 'WhatsApp Local Gateway',
-        version: '1.1.0',
+        version: '1.1.1',
         description: 'Loopback-only, unofficial linked-device gateway. Every /v1 route requires X-API-Key except /v1/health, /v1/status and /v1/qr.'
       },
       servers: [{ url: `http://${urlHost(this.config.host)}:${this.config.port}` }],

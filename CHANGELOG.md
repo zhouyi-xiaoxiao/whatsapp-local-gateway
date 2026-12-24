@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.1
+
+### Security
+
+- Errors are no longer written to `logs/gateway.log` as they are. Up to 1.1.0 the log hid an error's message but still wrote its stack trace, which repeats the message, and its other properties. That could put URLs, host names, file paths, phone numbers or a whole message object into the log. Now the log has `err.type` and, where there is one, a known error code, an HTTP status and `err.at`, the line of the gateway's own code. This covers every error the gateway logs, including startup and crashes. For a request the WhatsApp server refused, the log can have the status, a name from a fixed list or `other`, and a waiting time of at most seven days. Log files written by earlier versions are not changed.
+- `/v1/status`, which needs no API key, no longer shows error text. `lastDisconnectReason` is a reason from a fixed list or `other`. `lastError` is one of the gateway's own fixed sentences, such a reason, `Connection closed (<code>)` or `WhatsApp initialization failed (<kind>)`.
+
+### Changed
+
+- The `media.download_failed` event has a short label in `error`, for example `TypeError ENOTFOUND`, instead of the error text.
+- The log lines for a failed media download and a failed HTTP request no longer contain the message id or the request path. The HTTP line has `route`, with a placeholder for ids.
+
 ## 1.1.0
 
 Upgrade notes, including how to go back: [`docs/upgrade-1.1.0.md`](docs/upgrade-1.1.0.md).

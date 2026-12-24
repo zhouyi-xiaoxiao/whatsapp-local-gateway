@@ -301,12 +301,12 @@ It does not create a WhatsApp session or prove that the export is complete; insp
 - `403`: non-loopback peer, foreign `Host` header, or foreign `Origin` header (`Local Origin required.`).
 - `uncertain` send: read `/v1/operations/<key>` and `/v1/message-events`; do not automatically repeat it.
 - The connection drops again and again: `logs/gateway.log` has a line for each drop with `code`, `reason` and `connectedForMs`. Release 1.0.0 dropped about every 50 minutes; upgrade to 1.1.0.
-- Logs are in the home `logs/` directory.
+- Logs are in the home `logs/` directory. For an error they give its type and, where there is one, a known error code, an HTTP status and the source line (`at`), not the error text.
 
 ## Data and privacy
 
 The archive stores message metadata and text, contacts, chats, events, and downloaded media.
-On macOS and Linux the gateway creates its home directories with owner-only permissions (existing directories keep theirs). On Windows it relies on the permissions of the user profile; a custom home outside the profile must be restricted by the user. Logs can contain identifiers and file paths; treat `logs/` as private.
+On macOS and Linux the gateway creates its home directories with owner-only permissions (existing directories keep theirs). On Windows it relies on the permissions of the user profile; a custom home outside the profile must be restricted by the user. Logs can contain masked account ids. Lines written by 1.1.0 or earlier stay in the same file after an upgrade and can also contain URLs, phone numbers, file paths or a whole message; treat `logs/` as private.
 To remove everything: stop the gateway, delete the data home, and remove the linked device in WhatsApp.
 Do not expose the data home or forward the local port.
 
