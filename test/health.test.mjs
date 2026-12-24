@@ -360,7 +360,7 @@ test('shortDisconnectReason keeps the stream-error tag and drops JIDs, long digi
   for (const bad of [undefined, null, {}, { message: 42 }, { message: '@@@ ...' }]) assert.equal(shortDisconnectReason(bad), null);
 });
 
-test('close: the short reason goes into the needs-attention log and /v1/status, never the JID; open clears it', (t) => {
+test('close: the short reason goes into /v1/status, the log only gets a known reason, never the JID; open clears it', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-01-01T00:00:00Z') });
   const { gateway, warns } = makeObservedGateway(t);
   const socket = openSocket(gateway);
@@ -370,7 +370,7 @@ test('close: the short reason goes into the needs-attention log and /v1/status, 
   assert.equal(st.lastDisconnectReason, 'Stream Errored (fixture-tag)');
   const entry = warns.find(w => w.msg === 'WhatsApp linked-device connection needs attention');
   assert.ok(entry);
-  assert.equal(entry.obj.reason, 'Stream Errored (fixture-tag)');
+  assert.equal(entry.obj.reason, 'other', 'a text that is not on the fixed list is not logged');
   assert.equal(entry.obj.code, 500);
   assert.ok(!JSON.stringify(warns).includes('445550000008'), 'no JID or number in any log entry');
   assert.ok(!JSON.stringify(st).includes('445550000008'));
@@ -381,6 +381,25 @@ test('close: the short reason goes into the needs-attention log and /v1/status, 
   // A drop without a message is recorded as null
   closeWith(attachFakeSocket(gateway), 428, undefined);
   assert.equal(gateway.publicStatus().lastDisconnectReason, null);
+});
+
+test('a stream error without a code (408) reconnects, and /v1/status and the log show no JID or number', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-01-01T00:00:00Z') });
+  const { gateway, connects, warns } = makeObservedGateway(t);
+  const text = `${FAKE_JID} hello`;
+  const error = { message: `Stream Errored (fixture-tag) ${FAKE_JID}`, name: text, data: { tag: text, attrs: { class: text, id: text } }, cause: { name: text, code: 445550000008 },
+    output: { statusCode: DisconnectReason.connectionLost, payload: { error: text, reason: text, message: text } } };
+  openSocket(gateway).ev.emit('connection.update', { connection: 'close', lastDisconnect: { error } });
+  const st = gateway.publicStatus();
+  assert.equal(st.connection, 'disconnected');
+  assert.equal(st.recoveryAction, null);
+  assert.equal(st.lastError, 'Stream Errored (fixture-tag)');
+  assert.ok(!/445550000008|hello/.test(JSON.stringify([st, warns])));
+  const { obj } = warns.find(w => w.msg === 'WhatsApp connection closed; reconnect scheduled');
+  assert.deepEqual(obj, { code: 408, reason: 'other', connectedForMs: 0 }, 'nothing else about the error is logged');
+  assert.equal(connects(), 0);
+  t.mock.timers.tick(5 * 60_000);
+  assert.equal(connects(), 1);
 });
 
 test('500 after a connection stable for >= 30 minutes: reconnect in 20 s, not counted toward the 3-per-24h limit', (t) => {

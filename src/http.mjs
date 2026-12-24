@@ -386,7 +386,7 @@ export class GatewayHttpServer {
       openapi: '3.1.0',
       info: {
         title: 'WhatsApp Local Gateway',
-        version: '1.0.0',
+        version: '1.1.0',
         description: 'Loopback-only, unofficial linked-device gateway. Every /v1 route requires X-API-Key except /v1/health, /v1/status and /v1/qr.'
       },
       servers: [{ url: `http://${urlHost(this.config.host)}:${this.config.port}` }],

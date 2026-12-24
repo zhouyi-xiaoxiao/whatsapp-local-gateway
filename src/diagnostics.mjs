@@ -24,6 +24,33 @@ export function disconnectDiagnosis(code, reasons) {
   return null;
 }
 
+// Every reason Baileys 7.2 gives when a connection ends. WebSocket errors embed the socket's own
+// text, so only their prefix is kept.
+const KNOWN_REASONS = new Set(['Connection Closed', 'Connection Failure', 'Connection Terminated',
+  'Connection Terminated by Server', 'Connection was lost', 'Intentional Logout',
+  'Multi-device beta not joined', 'QR refs attempts ended']);
+const KNOWN_STREAM_ERRORS = new Set(['ack', 'conflict', 'restart required', 'unknown', 'xml-not-well-formed']);
+const KNOWN_ACK_CLASSES = new Set(['call', 'message', 'notification', 'receipt', 'status']);
+
+function knownReason(message) {
+  if (typeof message !== 'string') return null;
+  if (KNOWN_REASONS.has(message)) return message;
+  if (message.startsWith('WebSocket Error (')) return 'WebSocket Error';
+  const stream = /^Stream Errored \((.*)\)$/s.exec(message);
+  if (stream) return `Stream Errored (${KNOWN_STREAM_ERRORS.has(stream[1]) ? stream[1] : 'other'})`;
+  return 'other';
+}
+
+// Why a connection ended, for the log. Values come from the fixed lists above, never from the
+// stanza: no ids, no sender, no content. missingAckClass is set when the server closed the stream
+// because a stanza of that class was never acknowledged (Baileys issue #2858).
+export function disconnectDetail(error) {
+  const detail = { reason: knownReason(error?.message) };
+  const node = error?.data;
+  if (node?.tag === 'ack' && KNOWN_ACK_CLASSES.has(node.attrs?.class)) detail.missingAckClass = node.attrs.class;
+  return detail;
+}
+
 export function safeIqError(node) {
   if (node?.tag !== 'iq' || node?.attrs?.type !== 'error') return null;
   const err = Array.isArray(node.content) ? node.content.find(n => n?.tag === 'error') : null;

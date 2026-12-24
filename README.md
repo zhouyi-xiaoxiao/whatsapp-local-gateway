@@ -15,7 +15,7 @@ Apart from the WhatsApp connection itself, data leaves the computer only through
 ## Notice
 
 This project is unofficial and is not affiliated with WhatsApp or Meta.
-It uses the community Baileys library (see `vendor/README.md`).
+It uses the community Baileys library ([WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys), version 7.2.4).
 Using linked-device automation may violate WhatsApp's Terms of Service.
 WhatsApp may restrict or ban the account; use your own account at your own risk.
 Do not spam or send bulk messages.
@@ -300,6 +300,7 @@ It does not create a WhatsApp session or prove that the export is complete; insp
 - `401`: missing or invalid `X-API-Key`.
 - `403`: non-loopback peer, foreign `Host` header, or foreign `Origin` header (`Local Origin required.`).
 - `uncertain` send: read `/v1/operations/<key>` and `/v1/message-events`; do not automatically repeat it.
+- The connection drops again and again: `logs/gateway.log` has a line for each drop with `code`, `reason` and `connectedForMs`. Release 1.0.0 dropped about every 50 minutes; upgrade to 1.1.0.
 - Logs are in the home `logs/` directory.
 
 ## Data and privacy
@@ -311,31 +312,18 @@ Do not expose the data home or forward the local port.
 
 ## More documentation
 
+- `CHANGELOG.md` — what changed in each release.
+- `docs/upgrade-1.1.0.md` — upgrading from 1.0.0 and going back.
 - `docs/gateway-first.md` — gateway-first operating guide.
 - `docs/general-groups.md` — group safety and general operations.
 - `docs/group-management.md` — detailed group-management checks.
 - `SECURITY.md` — security model and reporting.
 
-## Bundled library, tests, limits, licence
+## Tests, limits, licence
 
-The bundled library is described in [`vendor/README.md`](vendor/README.md).
-Run `npm test` for the project tests.
+Run `npm test` for the project tests. They work offline; [`sim/README.md`](sim/README.md) describes the fake WhatsApp server they use.
 Known limits: history is best effort, media is local-only, calls are unsupported, and capability does not prove remote permission or delivery.
 The project is licensed under [`LICENSE`](LICENSE).
-
-## FAQ / Common Questions
-
-### Is this an official WhatsApp service?
-No. It is an unofficial local gateway and retains the repository's warning about linked-device automation, account restrictions, privacy, and spam.
-
-### What is the local security boundary?
-The HTTP server is intended for loopback use, and API-key-protected routes keep archive and action access on the local machine unless the user configures an optional webhook or model endpoint.
-
-### How do REST and MCP differ?
-The loopback HTTP API is the stable programmatic surface. The MCP server maps that surface into assistant tools without creating a second WhatsApp session.
-
-### Can it send messages automatically?
-Sending is user-configured and remains subject to the gateway's local controls. The project does not provide bulk marketing, phone-number discovery, or remote access.
 
 ## Related Projects & Author
 

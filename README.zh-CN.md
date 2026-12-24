@@ -14,7 +14,7 @@
 ## 重要提示
 
 本项目非官方，与 WhatsApp 或 Meta 没有隶属关系。
-它使用社区 Baileys 库（见 `vendor/README.md`）。
+它使用社区 Baileys 库（[WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)，版本 7.2.4）。
 用已关联设备做自动化可能违反 WhatsApp 服务条款。
 账号可能被限制或封禁；请自行承担风险。
 不要发送垃圾信息或批量消息。
@@ -296,6 +296,7 @@ launchd：在 plist 里加一个 `EnvironmentVariables` 字典，写上 `LLM_BAS
 - `401`：缺少或错误的 `X-API-Key`。
 - `403`：非回环连接、错误 `Host` 头或非本机 `Origin` 头（`Local Origin required.`）。
 - `uncertain`：读取 `/v1/operations/<key>` 和 `/v1/message-events`，不要自动重发。
+- 反复断线：`logs/gateway.log` 里每次断线有一行，写着 `code`、`reason` 和 `connectedForMs`。1.0.0 大约每 50 分钟断一次，请升级到 1.1.0。
 - 日志在数据目录的 `logs/`。
 
 ## 数据与隐私
@@ -307,14 +308,15 @@ macOS 和 Linux 上，网关创建的数据目录使用仅所有者权限（已�
 
 ## 更多文档
 
+- `CHANGELOG.md`：每个版本改了什么（英文）。
+- `docs/upgrade-1.1.0.md`：从 1.0.0 升级和退回的步骤（英文）。
 - `docs/gateway-first.md`：网关优先操作指南。
 - `docs/general-groups.md`：群组安全与常规操作。
 - `docs/group-management.md`：群组管理检查细节。
 - `SECURITY.md`：安全模型与报告方式。
 
-## 内置的 Baileys 库、测试、限制、许可
+## 测试、限制、许可
 
-内置的 Baileys 库说明见 [`vendor/README.md`](vendor/README.md)。
-运行 `npm test` 执行测试。
+运行 `npm test` 执行测试。测试不需要联网，用到的假 WhatsApp 服务器见 [`sim/README.md`](sim/README.md)。
 已知限制：历史同步不保证完整，媒体仅本地保存，不支持通话，能力声明不代表远端权限或消息已送达。
 许可见 [`LICENSE`](LICENSE)。
